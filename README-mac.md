@@ -3,8 +3,10 @@
 项目首页：[README.md](README.md)（English）· [README.zh-CN.md](README.zh-CN.md)（中文）。
 
 本仓库是 [SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf) 上游 ng 重写版
-（`src/ng/`）的 macOS fork，改名为 **SumatraReader**。官方目前没有 macOS 版本，
-本仓库提供可直接从源码复现的本地构建。许可：GPLv3（与上游一致，见 `COPYING`）。
+（`src/ng/`）的 macOS fork，改名为 **SumatraReader**。上游已于 2026-11-20 发布官方
+Mac 版（仅 arm64 / M1+）；本包主打 Intel + Apple Silicon 通用二进制。产品级逐项对照见
+[README.zh-CN.md](README.zh-CN.md) 的「与上游官方 Mac 版的对照」。本仓库提供可从源码
+复现的本地构建。许可：GPLv3（与上游一致，见 `COPYING`）。
 
 范围：macOS 13 / 14 / 15 / 26，**Intel x86_64 与 Apple Silicon arm64 统一二进制**
 （universal 2，一包同跑两类机器），界面语言仅英文 + 简体中文。
@@ -105,7 +107,9 @@ macOS 从 Finder / Dock 启动的进程拿不到 `$LANG`（launchd 不继承登�
 
 `tools/trans_runtime_test.sh` 覆盖 17 个 locale 用例，包括上面这几个必须**不**映射的输入。
 
-## 与上游的主要差异
+## 相对上游源码的改动清单
+
+以下是**代码层面**相对上游 `src/ng/` 的改动；发行版之间的产品级差异（架构、签名、自动更新、语言、已知问题）见 [README.zh-CN.md](README.zh-CN.md) 的对照表。
 
 - `cmd/helper/ng-app-config.ts`（新）：产品名与 bundle id 唯一来源
 - `cmd/helper/ng-mac-config.ts`：`MAC_MIN_VERSION = 13.0`

@@ -2,7 +2,7 @@
 
 **A small, offline-first ebook and document reader for macOS — PDF is only one of the formats it opens, the Chinese UI actually works, and Intel and Apple Silicon share one binary.**
 
-**Modified from [SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** — specifically the in-progress cross-platform `src/ng/` rewrite. This is an unofficial community fork, not affiliated with or endorsed by the SumatraPDF authors.
+**Modified from [SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** — specifically its cross-platform `src/ng/` rewrite, which upstream released as an arm64-only Mac build on 2026-11-20. See "How this compares to the official Mac build" below. This is an unofficial community fork, not affiliated with or endorsed by the SumatraPDF authors.
 
 [简体中文说明](README.zh-CN.md) · [Upstream](https://github.com/sumatrapdfreader/sumatrapdf) · [Build notes](README-mac.md) · License: GPLv3
 
@@ -36,7 +36,7 @@ Upstream source filenames such as `SumatraPDF.cpp` keep their old names so the t
 
 ## Why this fork exists
 
-SumatraPDF is a Windows application. The `src/ng/` rewrite is intended to be cross-platform, but no macOS build is published. A clean `ng` build on macOS also exposes three problems that make the Chinese UI look broken:
+SumatraPDF has long been a Windows application. The `src/ng/` rewrite is cross-platform, and upstream published its first macOS build on 2026-11-20 — but only for arm64 (M1+). This fork builds from the same `src/ng/` source, focused on one universal binary and a Chinese UI that works out of the box. A clean `ng` build on macOS also exposes three problems that make the Chinese UI look broken:
 
 1. `cmd/trans-dl.ts` requires `TRANS_UPLOAD_SECRET`. Without it the generated `.work/translations.txt` is empty, is embedded anyway, and `Translations.cpp` silently falls back to English — switching the UI to 中文 does nothing, with no warning at build or run time.
 2. `DetectUserLang()` on non-Windows passes `zh_CN` / `zh-Hans-CN` into a language table where Simplified Chinese is named `cn`, so a Chinese macOS starts in English.
@@ -59,6 +59,24 @@ The scope stays deliberately narrow: macOS 13–26, one universal binary for Int
 | AI table of contents | Generates bookmarks for PDFs that have none; reads `ai-toc.json` (`baseUrl` / `apiKey` / `model`) from the app data dir. Requires an LLM API key. |
 | Offline dictionary | Look up the selected word in StarDict dictionaries (`.ifo` / `.idx` / `.dict(.dz)`) placed in `<AppDataDir>/dict`. |
 | Offline manual | A 5-page bilingual manual embedded in the app, reachable from Help. Sources live in `docs/manual/`, so a fresh clone needs no external website checkout. |
+
+## How this compares to the official Mac build
+
+Upstream published its first official Mac build on **2026-11-20** (announcement: [Discussion #6571](https://github.com/sumatrapdfreader/sumatrapdf/discussions/6571)); the download page currently serves **26.11.24.2**. The table below reflects checks made on **2026-12-05** — the upstream package's signature, notarization and architecture were verified directly from the downloaded dmg.
+
+| Item | Upstream 26.11.24.2 | This fork 26.11.09.20 |
+|---|---|---|
+| Architecture | arm64 only; the page says "Macs with M1 or later"; binary verified as `arm64` | universal: x86_64 + arm64 in one `.app`, so **Intel Macs are supported** |
+| macOS version | Not stated on the download page | macOS 13–26 (`minos 13.0`) |
+| UI languages | No language list on the download page; no `.lproj` or localizations in Info.plist, translations live inside the embedded data (the arm64 build cannot run on this Intel host, so not verifiable here) | en + cn only, 1,208 shipped translations; a Chinese system starts in Chinese |
+| Auto-update | Yes ("updates itself when a new version is available") | No; replace the `.app` manually |
+| Signing | Developer ID Application: Krzysztof Kowalczyk, notarized (`spctl`: Notarized Developer ID) | ad-hoc signed, not notarized; first launch needs right-click → Open or a Privacy & Security exception |
+| Package | dmg 17.88 MB / zip 16.70 MB (single slice) | zip ~30.9 MiB (32,379,115 bytes, two slices) |
+| Versioning | Build date, e.g. 26.11.24.2 | Build date plus a daily sequence number: 26.11.09.20 |
+| Feature emphasis | Native macOS trackpad gestures (pinch zoom, diagonal two-finger pan) ported after release, per the maintainer in #6564 | Built from an earlier source snapshot, so **those specific upstream macOS gestures are absent**; adds OCR, AI table of contents, offline dictionary and an embedded offline manual |
+| Known issues | [#6626](https://github.com/sumatrapdfreader/sumatrapdf/issues/6626): MOBI / EngineEbook text renders vertically mirrored in 26.11.24.2; closed 11-29 but the download page still serves that version. The maintainer called the first release bug-prone | Same source path is still unfixed here, so the mirroring issue applies too; OFD rendering unverified; arm64 not run on real Apple Silicon |
+
+In short: upstream wins on notarization, auto-update and post-release fixes; this package wins on Intel support, Chinese out of the box and a few offline reading features. **Neither replaces the other** — pick by hardware and feature needs. The size gap is the unavoidable cost of shipping two slices.
 
 ## One name, one source of truth
 

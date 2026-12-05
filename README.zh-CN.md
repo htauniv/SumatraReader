@@ -2,7 +2,7 @@
 
 **为 macOS 做的轻量、离线优先电子书 / 文档阅读器 —— PDF 只是它支持的格式之一，中文界面真的能用。Intel 与 Apple Silicon 同一个包。**
 
-**Modified from [SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** —— 基于其尚未正式发布的跨平台重写版 `src/ng/`。这是社区非官方 fork，与上游作者无隶属关系，也不代表官方版本。
+**Modified from [SumatraPDF](https://github.com/sumatrapdfreader/sumatrapdf)** —— 基于其跨平台重写版 `src/ng/`。上游已于 2026-11-20 发布官方 Mac 版（仅 arm64 / M1+），与本包的逐项对照见下方「与上游官方 Mac 版的对照」。这是社区非官方 fork，与上游作者无隶属关系，也不代表官方版本。
 
 [English version](README.md) · [上游仓库](https://github.com/sumatrapdfreader/sumatrapdf) · [构建说明](README-mac.md) · 许可：GPLv3
 
@@ -36,7 +36,7 @@
 
 ## 为什么要做这个 fork
 
-SumatraPDF 是 Windows 平台阅读器；`src/ng/` 重写版虽然面向跨平台，但官方并未发布 macOS 构建。直接在 macOS 上编译 ng 版，还会碰到两个让「中文界面看起来坏了」的问题：
+SumatraPDF 长期是 Windows 平台阅读器；`src/ng/` 重写版面向跨平台，上游已于 2026-11-20 发布官方 Mac 构建，但仅支持 arm64（M1 及更新机型）。本 fork 从同一套 `src/ng/` 源码构建，专注 Intel + Apple Silicon 统一包和开箱即用的中文界面。在 macOS 上编译 ng 版，还会碰到三个让「中文界面看起来坏了」的问题：
 
 1. `cmd/trans-dl.ts` 依赖 `TRANS_UPLOAD_SECRET`。缺密钥时生成的 `.work/translations.txt` 是空文件，却照样被打包进 `embedded.lzsa`；运行时 `Translations.cpp` 静默回退英文，于是切换「中文」毫无反应，构建和运行都没有任何提示。
 2. 非 Windows 的 `DetectUserLang()` 把 `zh_CN` / `zh-Hans-CN` 直接拿去查语言表，而 SumatraPDF 内部把简体中文叫 `cn`，匹配失败，中文系统首次启动仍是英文。
@@ -59,6 +59,24 @@ SumatraReader 把这三处修好。第 2、3 条已[反馈给上游](https://git
 | AI 目录 | 为没有目录的 PDF 生成书签；从应用数据目录读取 `ai-toc.json`（`baseUrl` / `apiKey` / `model`），需要自备 LLM API key。 |
 | 离线词典 | 查询选中单词，支持 StarDict 格式（`.ifo` / `.idx` / `.dict(.dz)`），词典放在 `<AppDataDir>/dict`。 |
 | 内置离线手册 | 5 页中英手册打进应用，帮助菜单直接打开；源码在 `docs/manual/`，全新克隆无需外部文档仓库。 |
+
+## 与上游官方 Mac 版的对照
+
+上游于 **2026-11-20** 发布首个官方 Mac 版（公告：[Discussion #6571](https://github.com/sumatrapdfreader/sumatrapdf/discussions/6571)），下载页目前提供 **26.11.24.2**。以下为 **2026-12-05** 实测与核对结果——官方包的签名、公证和架构均从下载到的 dmg 直接验证。
+
+| 项目 | 上游官方版 26.11.24.2 | 本 fork 26.11.09.20 |
+|---|---|---|
+| 架构 | 仅 arm64，下载页写明「Macs with M1 or later」；实测二进制 `arm64` | universal：x86_64 + arm64 同一个 `.app`，**Intel Mac 也能用** |
+| 系统要求 | 下载页未列具体版本 | macOS 13–26（`minos 13.0`） |
+| 界面语言 | 下载页未列语言清单；包内无 `.lproj`、Info.plist 无本地化字段，翻译随内嵌数据走（本机为 Intel，无法运行 arm64 版逐项核验） | 明确只带 en + cn，内置 1208 组翻译；中文系统首次启动即中文 |
+| 自动更新 | 有（「SumatraPDF updates itself when a new version is available」） | 无，需手动替换 `.app` |
+| 签名与公证 | Developer ID Application: Krzysztof Kowalczyk，已公证（`spctl`：Notarized Developer ID） | ad-hoc 签名、未公证，首次打开需右键「打开」或系统设置放行 |
+| 安装包 | dmg 17.88 MB / zip 16.70 MB（单架构） | zip 约 30.9 MiB（32,379,115 字节，双切片） |
+| 版本编号 | 按构建日期，如 26.11.24.2 | 按构建日期 + 当日序号，26.11.09.20 |
+| 功能侧重 | 发布后移植了触控板捏合缩放、斜向平移等 macOS 原生手势（维护者在 #6564 的说明） | 基于更早的源码快照，不含**这几项上游新增的 macOS 手势**；另有 OCR、AI 目录、离线词典、内置离线手册 |
+| 已知问题 | [#6626](https://github.com/sumatrapdfreader/sumatrapdf/issues/6626)：MOBI / EngineEbook 文字上下镜像，11-29 关闭但下载页仍是该版本；维护者称首发版「肯定还有 bug」 | 同一处源码尚未修，该镜像问题同样存在；OFD 渲染未验证；arm64 未在真机跑过 |
+
+一句话：上游版胜在签名公证、自动更新和发布后的持续修复；本包胜在 Intel 可用、中文开箱即用和几项离线阅读功能。**不是互相替代，按机器和功能需求选。**体积差距是通用二进制含两个切片的必然代价。
 
 ## 一个名字，一处来源
 
